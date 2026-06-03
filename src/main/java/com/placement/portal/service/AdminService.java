@@ -14,11 +14,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminService {
 
-    private final StudentRepository studentRepository = null;
-    private final AlumniRepository alumniRepository = null;
-    private final JobRepository jobRepository = null;
-    private final ApplicationRepository applicationRepository = null;
-    private final AuditLogRepository auditLogRepository = null;
+    private final StudentRepository studentRepository;
+    private final AlumniRepository alumniRepository;
+    private final JobRepository jobRepository;
+    private final ApplicationRepository applicationRepository;
+    private final AuditLogRepository auditLogRepository;
 
     public DashboardStatsResponse getDashboardStats() {
         DashboardStatsResponse stats = new DashboardStatsResponse();
@@ -26,7 +26,7 @@ public class AdminService {
         stats.setTotalAlumni(alumniRepository.count());
         stats.setTotalJobs(jobRepository.count());
         stats.setTotalApplications(applicationRepository.count());
-        stats.setTotalOffers(0L);  // ✅ Fixed: use 0L not OL
+        stats.setTotalOffers(0L);
         return stats;
     }
 
@@ -36,6 +36,10 @@ public class AdminService {
 
     @Transactional
     public void verifyAlumni(Long id, boolean approve, String reason, String adminName) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("Invalid alumni ID");
+        }
+        
         Alumni alumni = alumniRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Alumni not found"));
             
@@ -45,6 +49,9 @@ public class AdminService {
             createAuditLog("APPROVE_ALUMNI", "ALUMNI", id, adminName, 
                           "Alumni verified successfully");
         } else {
+            if (reason == null || reason.trim().isEmpty()) {
+                throw new IllegalArgumentException("Rejection reason is required");
+            }
             String rejectionDetails = "Rejected alumni: " + alumni.getName() + 
                                      ". Reason: " + reason;
             alumniRepository.delete(alumni);
@@ -58,15 +65,24 @@ public class AdminService {
 
     @Transactional
     public void moderateJob(Long id, boolean approve, String reason, String adminName) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("Invalid job ID");
+        }
+        
         Job job = jobRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Job not found"));
             
         if (approve) {
             job.setStatus("APPROVED");
+            job.setApprovedAt(LocalDateTime.now());
+            job.setApprovedBy(adminName);
             jobRepository.save(job);
             createAuditLog("APPROVE_JOB", "JOB", id, adminName, 
                           "Job approved: " + job.getTitle());
         } else {
+            if (reason == null || reason.trim().isEmpty()) {
+                throw new IllegalArgumentException("Rejection reason is required");
+            }
             job.setStatus("REJECTED");
             job.setRejectionReason(reason);
             jobRepository.save(job);
@@ -75,7 +91,6 @@ public class AdminService {
         }
     }
 
-    // ✅ This method works perfectly with @Data annotation on AuditLog
     private void createAuditLog(String action, String entityType, Long entityId, 
                                  String performedBy, String details) {
         AuditLog auditLog = new AuditLog();
