@@ -23,15 +23,20 @@ import com.placement.portal.utils.JwtUtil;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final UserRepository userRepository = null;
-    private final StudentRepository studentRepository = null;
-    private final AlumniRepository alumniRepository = null;
-    private final AdminRepository adminRepository = null;
-    private final PasswordEncoder passwordEncoder = null;
-    private final JwtUtil jwtUtil = null;
-    private final AuthenticationManager authenticationManager = null;
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final AlumniRepository alumniRepository;
+    private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final AuthenticationManager authenticationManager;
 
     public AuthResponse register(RegisterRequest request) {
+        // Validate email format
+        if (request.getEmail() == null || !isValidEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Invalid email format");
+        }
+        
         String role = request.getRole();
         
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
@@ -46,16 +51,44 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        // Temporarily bypass authentication for testing
-        // authenticationManager.authenticate(
-        //     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
-        // );
+        // Validate email format
+        if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
+            throw new IllegalArgumentException("Email cannot be empty");
+        }
         
-        // Temporary: Create a mock user or use findAll()
-        User user = userRepository.findAll().stream().findFirst()
-            .orElseThrow(() -> new RuntimeException("No users found"));
+        if (!isValidEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Invalid email format. Please provide a valid email address.");
+        }
+        
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new IllegalArgumentException("Password cannot be empty");
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(request.getEmail())
+            .orElseThrow(() -> new RuntimeException("User not found with email: " + request.getEmail()));
+        
+        // Verify password
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new RuntimeException("Invalid password");
+        }
+        
+        // Authenticate user
+        try {
+            authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+            );
+        } catch (Exception e) {
+            throw new RuntimeException("Authentication failed");
+        }
         
         return createAuthResponse(user);
+    }
+
+    private boolean isValidEmail(String email) {
+        // RFC 5322 simplified email validation
+        String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+        return email.matches(emailRegex);
     }
 
     private User createUser(RegisterRequest request, String role) {
@@ -135,7 +168,6 @@ public class AuthService {
         AuthResponse response = new AuthResponse();
         response.setToken(jwtToken);
         
-        // ✅ Ensure these are Strings
         String role = user.getRole();
         String email = user.getEmail();
         
