@@ -6,19 +6,10 @@ import lombok.Data;
 
 @Data
 public class LoginRequest {
-    @NotBlank
-    @Email
+    @NotBlank(message = "Email is required")
+    @Email(message = "Email should be valid")
     private String email;
-    @NotBlank
+    
+    @NotBlank(message = "Password is required")
     private String password;
-	public Object getPassword() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-	public Object getEmail() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-	
-	
 }
