@@ -7,7 +7,7 @@ import com.placement.portal.model.Student;
 import com.placement.portal.model.User;
 import com.placement.portal.repository.ApplicationRepository;
 import com.placement.portal.repository.JobRepository;
-import com.placement.portal.repository.*;
+import com.placement.portal.repository.StudentRepository;
 import com.placement.portal.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,12 +19,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StudentService {
 
-    private final StudentRepository studentRepository = null;
-    private final UserRepository userRepository = null;
-    private final JobRepository jobRepository = null;
-    private final ApplicationRepository applicationRepository = null;
+    private final StudentRepository studentRepository;
+    private final UserRepository userRepository;
+    private final JobRepository jobRepository;
+    private final ApplicationRepository applicationRepository;
 
     public Student getStudentProfile(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Email cannot be empty");
+        }
+        
         User user = userRepository.findByEmail(email)
             .orElseThrow(() -> new RuntimeException("User not found"));
         return studentRepository.findByUserId(user.getId())
@@ -32,16 +36,36 @@ public class StudentService {
     }
 
     public Student updateAcademicDetails(String email, AcademicUpdateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Academic update request cannot be null");
+        }
+        
         Student student = getStudentProfile(email);
         
-        student.setSemester(String.valueOf(request.getSemester()));
-        student.setAcademicYear(request.getAcademicYear());
-        student.setCgpa(request.getCgpa());
+        if (request.getSemester() != null) {
+            student.setSemester(String.valueOf(request.getSemester()));
+        }
+        if (request.getAcademicYear() != null) {
+            student.setAcademicYear(request.getAcademicYear());
+        }
+        if (request.getCgpa() != null) {
+            if (request.getCgpa() < 0 || request.getCgpa() > 10) {
+                throw new IllegalArgumentException("CGPA must be between 0 and 10");
+            }
+            student.setCgpa(request.getCgpa());
+        }
+        if (request.getBacklogs() != null && request.getBacklogs() < 0) {
+            throw new IllegalArgumentException("Backlogs cannot be negative");
+        }
         student.setBacklogs(request.getBacklogs());
-        student.setSkills(request.getSkills());
-        student.setResumeUrl(request.getResumeUrl());
         
-        // When updating, we might want to reset verification status so admin checks again
+        if (request.getSkills() != null) {
+            student.setSkills(request.getSkills());
+        }
+        if (request.getResumeUrl() != null) {
+            student.setResumeUrl(request.getResumeUrl());
+        }
+        
         student.setAcademicVerified(false);
         
         return studentRepository.save(student);
@@ -52,6 +76,10 @@ public class StudentService {
     }
 
     public Application applyForJob(String email, Long jobId) {
+        if (jobId == null || jobId <= 0) {
+            throw new IllegalArgumentException("Invalid job ID");
+        }
+        
         Student student = getStudentProfile(email);
         Job job = jobRepository.findById(jobId)
             .orElseThrow(() -> new RuntimeException("Job not found"));
@@ -60,12 +88,15 @@ public class StudentService {
             throw new RuntimeException("Already applied to this job");
         }
         
-        // Simple eligibility check
+        // Eligibility check
         if (student.getCgpa() != null && job.getMinCgpa() != null && student.getCgpa() < job.getMinCgpa()) {
-            throw new RuntimeException("Not eligible: CGPA too low");
+            throw new RuntimeException("Not eligible: CGPA too low. Required: " + job.getMinCgpa() + ", Your CGPA: " + student.getCgpa());
         }
         
-        // Create Application without builder
+        if (student.getBacklogs() != null && student.getBacklogs() > 0) {
+            throw new RuntimeException("Cannot apply with active backlogs");
+        }
+        
         Application application = new Application();
         application.setJob(job);
         application.setStudent(student);
