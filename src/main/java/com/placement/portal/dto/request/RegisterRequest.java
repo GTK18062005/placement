@@ -5,6 +5,7 @@ public class RegisterRequest {
     private String password;
     private String name;
     private String role;  // "STUDENT", "ALUMNI", "ADMIN"
+    private String otp; // optional OTP for inline verification
     
     // Student fields
     private String rollNo;
@@ -44,4 +45,7 @@ public class RegisterRequest {
     
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
+
+    public String getOtp() { return otp; }
+    public void setOtp(String otp) { this.otp = otp; }
 }

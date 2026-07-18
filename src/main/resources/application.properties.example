@@ -1,5 +1,9 @@
-# Example application properties (do NOT commit secrets to repo)
+# OTP / Auth properties
+auth.require-otp=true
+auth.otp-ttl-minutes=5
+auth.otp-verified-ttl-minutes=10
 
+# Existing example properties (do NOT commit secrets to repo)
 # JWT (use a Base64-encoded secret; keep this in your CI/CD / env vars)
 jwt.secret=${JWT_SECRET:REPLACE_WITH_BASE64_SECRET}
 jwt.expiration=${JWT_EXPIRATION_MS:86400000}
