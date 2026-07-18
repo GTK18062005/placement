@@ -19,7 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StudentController {
 
-    private final StudentService studentService = new StudentService();
+    private final StudentService studentService;
 
     @GetMapping("/profile")
     public ResponseEntity<Student> getProfile(Authentication authentication) {

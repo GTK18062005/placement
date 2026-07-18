@@ -16,7 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AlumniController {
 
-    private final AlumniService alumniService = new AlumniService();
+    private final AlumniService alumniService;
 
     @PostMapping("/jobs")
     public ResponseEntity<Job> postJob(

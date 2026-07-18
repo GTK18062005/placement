@@ -17,7 +17,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminController {
 
-    private final AdminService adminService = new AdminService();
+    private final AdminService adminService;
 
     @GetMapping("/dashboard")
     public ResponseEntity<DashboardStatsResponse> getDashboardStats() {
